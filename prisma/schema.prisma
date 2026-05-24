@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  title       String
+  icon        String
+  isPublished Boolean   @default(true)
+  products    Product[]
+}
+
+model Brand {
+  id          Int       @id @default(autoincrement())
+  name        String
+  country     String
+  logoUrl     String?
+  isPublished Boolean   @default(true)
+  products    Product[]
+}
+
+model Product {
+  id             Int      @id @default(autoincrement())
+  slug           String   @unique
+  title          String
+  categorySlug   String
+  brandId        Int
+  country        String
+  price          Int
+  oldPrice       Int?
+  status         String
+  image          String
+  gallery        String
+  description    String
+  specs          String
+  isNew          Boolean  @default(false)
+  isPopular      Boolean  @default(false)
+  isPublished    Boolean  @default(true)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  category Category @relation(fields: [categorySlug], references: [slug], onUpdate: Cascade, onDelete: Restrict)
+  brand    Brand    @relation(fields: [brandId], references: [id], onUpdate: Cascade, onDelete: Restrict)
+}
+
+model Lead {
+  id             Int      @id @default(autoincrement())
+  name           String
+  phone          String
+  businessType   String?
+  comment        String?
+  productId      Int?
+  productTitle   String?
+  source         String
+  status         String   @default("new")
+  managerComment String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

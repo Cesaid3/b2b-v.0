@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import { Header } from "@/src/components/Header";
 import { Footer } from "@/src/components/Footer";
 import { CatalogClient } from "@/src/components/CatalogClient";
+import { company } from "@/src/lib/company";
 
 export const metadata: Metadata = {
-  title: "Каталог оборудования — EquipTrade KZ",
+  title: `Каталог оборудования - ${company.legalName}`,
   description:
-    "Каталог профессионального оборудования для бизнеса. Кухонное, холодильное, весовое, POS, упаковочное оборудование с доставкой по Казахстану.",
+    "Каталог профессионального оборудования для бизнеса. Кухонное, холодильное, весовое, POS и упаковочное оборудование с доставкой по Казахстану.",
 };
 
 export default function CatalogPage() {

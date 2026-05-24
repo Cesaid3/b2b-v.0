@@ -4,9 +4,9 @@ import { Footer } from "@/src/components/Footer";
 import { Award, Users, Package, Globe } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "О компании — EquipTrade KZ",
+  title: "О компании — Chef line KZ",
   description:
-    "EquipTrade KZ — поставщик профессионального оборудования для HoReCa, ритейла и производства в Казахстане.",
+    "Chef line KZ — поставщик профессионального оборудования для HoReCa, ритейла и производства в Казахстане.",
 };
 
 const stats = [
@@ -25,7 +25,7 @@ export default function AboutPage() {
         <section className="bg-primary py-16 md:py-20">
           <div className="mx-auto max-w-7xl px-4 text-center">
             <h1 className="text-balance text-4xl font-bold text-primary-foreground md:text-5xl">
-              {"О компании EquipTrade"}
+              {"О компании Chef line"}
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-primary-foreground/80">
               {"Мы — надёжный поставщик профессионального оборудования для ресторанов, магазинов и производств в Казахстане. Работаем с 2018 года."}
@@ -64,7 +64,7 @@ export default function AboutPage() {
               </h2>
               <div className="flex flex-col gap-6 text-base leading-relaxed text-muted-foreground">
                 <p>
-                  {"EquipTrade была основана в 2018 году в Астане с миссией обеспечить бизнес в Казахстане качественным и доступным профессиональным оборудованием. Мы начинали как небольшая компания, специализирующаяся на POS-системах."}
+                  {"Chef line была основана в Астане с миссией обеспечить бизнес в Казахстане качественным и доступным профессиональным оборудованием."}
                 </p>
                 <p>
                   {"Сегодня мы предлагаем полный спектр оборудования: от кухонной техники и холодильного оборудования до весовых систем и упаковочных машин. Наши клиенты — рестораны, кафе, супермаркеты, пекарни и производственные предприятия по всему Казахстану."}

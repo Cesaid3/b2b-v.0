@@ -22,13 +22,14 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
-  products,
-  categories,
-  brands,
+  type Brand,
+  type CatalogData,
+  type Category,
   type Product,
-} from "@/src/data/mockData";
+} from "@/src/lib/catalog/types";
 import { ProductCard } from "@/src/components/ProductCard";
 import { ProductQuickViewModal } from "@/src/components/ProductQuickViewModal";
+import { smartProductMatch } from "@/src/lib/search/smart";
 
 type SortOption = "popular" | "price-asc" | "price-desc";
 type StatusFilter = Product["status"] | "all";
@@ -52,6 +53,10 @@ export function CatalogClient() {
   const initialCategory = searchParams.get("category") || "";
   const initialSearch = searchParams.get("search") || "";
 
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     initialCategory ? [initialCategory] : []
@@ -64,9 +69,23 @@ export function CatalogClient() {
   useEffect(() => {
     const cat = searchParams.get("category");
     const search = searchParams.get("search");
-    if (cat) setSelectedCategories([cat]);
-    if (search) setSearchQuery(search);
+    setSelectedCategories(cat ? [cat] : []);
+    setSearchQuery(search || "");
   }, [searchParams]);
+
+  useEffect(() => {
+    async function loadCatalog() {
+      setLoading(true);
+      const response = await fetch("/api/products", { cache: "no-store" });
+      const data = (await response.json()) as CatalogData;
+      setProducts(data.products);
+      setCategories(data.categories);
+      setBrands(data.brands);
+      setLoading(false);
+    }
+
+    loadCatalog();
+  }, []);
 
   function toggleCategory(slug: string) {
     setSelectedCategories((prev) =>
@@ -93,11 +112,8 @@ export function CatalogClient() {
 
     // Search
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
+      result = result.filter((product) =>
+        smartProductMatch(product, searchQuery, { brands, categories })
       );
     }
 
@@ -133,7 +149,7 @@ export function CatalogClient() {
     }
 
     return result;
-  }, [searchQuery, selectedCategories, selectedBrands, statusFilter, sort]);
+  }, [brands, categories, products, searchQuery, selectedCategories, selectedBrands, statusFilter, sort]);
 
   const activeFiltersCount =
     selectedCategories.length +
@@ -239,7 +255,7 @@ export function CatalogClient() {
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-3xl font-bold text-foreground">{"Каталог оборудования"}</h1>
         <p className="text-sm text-muted-foreground">
-          {"Найдено:"} {filteredProducts.length} {"товаров"}
+          {loading ? "Загрузка каталога..." : <>{"Найдено:"} {filteredProducts.length} {"товаров"}</>}
         </p>
       </div>
 
@@ -366,6 +382,7 @@ export function CatalogClient() {
                 <ProductCard
                   key={product.id}
                   product={product}
+                  brands={brands}
                   onQuickView={setQuickViewProduct}
                 />
               ))}
@@ -391,6 +408,7 @@ export function CatalogClient() {
 
       <ProductQuickViewModal
         product={quickViewProduct}
+        brands={brands}
         open={!!quickViewProduct}
         onOpenChange={(open) => {
           if (!open) setQuickViewProduct(null);

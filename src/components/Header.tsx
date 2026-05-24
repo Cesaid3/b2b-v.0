@@ -1,15 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Menu,
-  Phone,
-  Search,
-  X,
-  ChevronDown,
-} from "lucide-react";
+import { Menu, Phone, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -26,8 +20,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { products } from "@/src/data/mockData";
 import { ContactForm } from "@/src/components/ContactForm";
+import { company } from "@/src/lib/company";
+import type { CatalogData, Product } from "@/src/lib/catalog/types";
+import { smartProductScore } from "@/src/lib/search/smart";
 
 const navLinks = [
   { href: "/", label: "Главная" },
@@ -40,6 +36,8 @@ export function Header() {
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [catalogData, setCatalogData] = useState<CatalogData | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -60,16 +58,37 @@ export function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredProducts = searchQuery.trim().length > 1
-    ? products.filter((p) =>
-        p.title.toLowerCase().includes(searchQuery.toLowerCase())
-      ).slice(0, 5)
-    : [];
+  useEffect(() => {
+    async function loadProducts() {
+      const response = await fetch("/api/products", { cache: "no-store" });
+      const data = (await response.json()) as CatalogData;
+      setProducts(data.products);
+      setCatalogData(data);
+    }
+
+    loadProducts();
+  }, []);
+
+  const filteredProducts =
+    searchQuery.trim().length > 1
+      ? products
+          .map((product) => ({
+            product,
+            score: smartProductScore(product, searchQuery, {
+              brands: catalogData?.brands || [],
+              categories: catalogData?.categories || [],
+            }),
+          }))
+          .filter((item) => item.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .map((item) => item.product)
+          .slice(0, 5)
+      : [];
 
   function handleSearchSelect(slug: string) {
     setSearchQuery("");
     setSearchOpen(false);
-    router.push(`/products/${slug}`);
+    router.push(`/products/${encodeURIComponent(slug)}`);
   }
 
   function handleSearchSubmit(e: React.FormEvent) {
@@ -85,59 +104,52 @@ export function Header() {
     <header
       className={`sticky top-0 z-50 w-full transition-all duration-300 ${
         scrolled
-          ? "bg-card/95 backdrop-blur-md shadow-sm border-b border-border"
-          : "bg-card border-b border-border"
+          ? "border-b border-border bg-card/95 shadow-sm backdrop-blur-md"
+          : "border-b border-border bg-card"
       }`}
     >
-      {/* Top bar */}
       <div className="border-b border-border bg-primary">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-xs text-primary-foreground">
-          <span>{"Доставка по всему Казахстану"}</span>
-          <a href="tel:+77172123456" className="flex items-center gap-1 hover:underline">
+          <span>Доставка по всему Казахстану</span>
+          <a href={company.phoneHref} className="flex items-center gap-1 hover:underline">
             <Phone className="size-3" />
-            +7 (717) 212-34-56
+            {company.phone}
           </a>
         </div>
       </div>
 
-      {/* Main nav */}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-lg">
-            E
+        <Link href="/" className="flex shrink-0 items-center gap-2">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-lg font-bold text-primary-foreground">
+            C
           </div>
           <div className="flex flex-col leading-tight">
-            <span className="text-lg font-bold text-foreground tracking-tight">
-              EquipTrade
-            </span>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">
+            <span className="text-lg font-bold tracking-tight text-foreground">{company.name}</span>
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
               Kazakhstan
             </span>
           </div>
         </Link>
 
-        {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="px-3 py-2 text-sm font-medium text-foreground/80 rounded-md hover:text-foreground hover:bg-secondary transition-colors"
+              className="rounded-md px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        {/* Search bar (desktop) */}
-        <div ref={searchRef} className="relative hidden md:block flex-1 max-w-sm">
+        <div ref={searchRef} className="relative hidden max-w-sm flex-1 md:block">
           <form onSubmit={handleSearchSubmit}>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Поиск оборудования..."
-                className="pl-9 pr-4 h-9 bg-secondary/50 border-border"
+                className="h-9 border-border bg-secondary/50 pl-9 pr-4"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -148,14 +160,14 @@ export function Header() {
             </div>
           </form>
           {searchOpen && filteredProducts.length > 0 && (
-            <div className="absolute top-full mt-1 w-full rounded-lg border border-border bg-card shadow-lg z-50">
+            <div className="absolute top-full z-50 mt-1 w-full rounded-lg border border-border bg-card shadow-lg">
               {filteredProducts.map((product) => (
                 <button
                   key={product.id}
                   onClick={() => handleSearchSelect(product.slug)}
-                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-secondary/50 transition-colors first:rounded-t-lg last:rounded-b-lg"
+                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-secondary/50"
                 >
-                  <Search className="size-3.5 text-muted-foreground shrink-0" />
+                  <Search className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate text-foreground">{product.title}</span>
                 </button>
               ))}
@@ -163,36 +175,33 @@ export function Header() {
           )}
         </div>
 
-        {/* Actions */}
         <div className="flex items-center gap-2">
           <Dialog>
             <DialogTrigger asChild>
-              <Button className="hidden sm:inline-flex bg-accent text-accent-foreground hover:bg-accent/90">
-                {"Оставить заявку"}
+              <Button className="hidden bg-accent text-accent-foreground hover:bg-accent/90 sm:inline-flex">
+                Оставить заявку
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>{"Оставить заявку"}</DialogTitle>
+                <DialogTitle>Оставить заявку</DialogTitle>
               </DialogHeader>
               <ContactForm />
             </DialogContent>
           </Dialog>
 
-          {/* Mobile menu */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" className="lg:hidden">
                 <Menu className="size-5" />
-                <span className="sr-only">{"Открыть меню"}</span>
+                <span className="sr-only">Открыть меню</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-80">
               <SheetHeader>
-                <SheetTitle className="text-left">{"Меню"}</SheetTitle>
+                <SheetTitle className="text-left">Меню</SheetTitle>
               </SheetHeader>
               <div className="flex flex-col gap-1 px-4 pt-4">
-                {/* Mobile search */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -205,7 +214,7 @@ export function Header() {
                   className="mb-4"
                 >
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       placeholder="Поиск..."
                       className="pl-9"
@@ -219,29 +228,29 @@ export function Header() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="px-3 py-3 text-base font-medium text-foreground rounded-md hover:bg-secondary transition-colors"
+                    className="rounded-md px-3 py-3 text-base font-medium text-foreground transition-colors hover:bg-secondary"
                   >
                     {link.label}
                   </Link>
                 ))}
-                <div className="border-t border-border my-4 pt-4">
+                <div className="my-4 border-t border-border pt-4">
                   <a
-                    href="tel:+77172123456"
+                    href={company.phoneHref}
                     className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
                   >
                     <Phone className="size-4" />
-                    +7 (717) 212-34-56
+                    {company.phone}
                   </a>
                 </div>
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                      {"Оставить заявку"}
+                      Оставить заявку
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                      <DialogTitle>{"Оставить заявку"}</DialogTitle>
+                      <DialogTitle>Оставить заявку</DialogTitle>
                     </DialogHeader>
                     <ContactForm />
                   </DialogContent>

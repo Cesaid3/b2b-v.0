@@ -1,16 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { products, type Product } from "@/src/data/mockData";
+import { useEffect, useMemo, useState } from "react";
+import type { Brand, CatalogData, Product } from "@/src/lib/catalog/types";
 import { ProductCard } from "@/src/components/ProductCard";
 import { ProductQuickViewModal } from "@/src/components/ProductQuickViewModal";
 
 export function ProductGrid() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    async function loadProducts() {
+      const response = await fetch("/api/products", { cache: "no-store" });
+      const data = (await response.json()) as CatalogData;
+      setProducts(data.products);
+      setBrands(data.brands);
+    }
+
+    loadProducts();
+  }, []);
 
   const popularProducts = useMemo(
     () => products.filter((p) => p.isPopular),
-    []
+    [products]
   );
 
   return (
@@ -29,6 +42,7 @@ export function ProductGrid() {
             <ProductCard
               key={product.id}
               product={product}
+              brands={brands}
               onQuickView={setQuickViewProduct}
             />
           ))}
@@ -36,6 +50,7 @@ export function ProductGrid() {
       </div>
       <ProductQuickViewModal
         product={quickViewProduct}
+        brands={brands}
         open={!!quickViewProduct}
         onOpenChange={(open) => {
           if (!open) setQuickViewProduct(null);

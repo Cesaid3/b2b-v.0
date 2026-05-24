@@ -10,27 +10,42 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { Product } from "@/src/data/mockData";
-import { formatPrice, getBrandById } from "@/src/data/mockData";
+import { brands as fallbackBrands, formatPrice } from "@/src/data/mockData";
+import type { Brand, Product } from "@/src/lib/catalog/types";
 import { ContactForm } from "@/src/components/ContactForm";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface ProductQuickViewModalProps {
   product: Product | null;
+  brands?: Brand[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function ProductQuickViewModal({
   product,
+  brands = fallbackBrands,
   open,
   onOpenChange,
 }: ProductQuickViewModalProps) {
   const [showForm, setShowForm] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const galleryImages = useMemo(() => {
+    if (!product) return [];
+    const images = product.gallery?.length ? product.gallery : [product.image];
+    return Array.from(new Set(images.filter(Boolean)));
+  }, [product]);
+
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setShowForm(false);
+  }, [product?.id]);
 
   if (!product) return null;
 
-  const brand = getBrandById(product.brandId);
+  const brand = brands.find((item) => item.id === product.brandId);
+  const selectedImage = galleryImages[selectedImageIndex] || product.image;
+  const productHref = `/products/${encodeURIComponent(product.slug)}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -40,14 +55,39 @@ export function ProductQuickViewModal({
         </DialogHeader>
         <div className="grid gap-6 sm:grid-cols-2">
           {/* Image */}
-          <div className="relative aspect-square overflow-hidden rounded-lg bg-secondary/30">
-            <Image
-              src={product.image}
-              alt={product.title}
-              fill
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, 300px"
-            />
+          <div className="flex flex-col gap-3">
+            <div className="relative aspect-square overflow-hidden rounded-lg bg-secondary/30">
+              <Image
+                src={selectedImage}
+                alt={product.title}
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 300px"
+              />
+            </div>
+            {galleryImages.length > 1 && (
+              <div className="grid grid-cols-4 gap-2">
+                {galleryImages.map((image, index) => (
+                  <button
+                    type="button"
+                    key={`${image}-${index}`}
+                    onClick={() => setSelectedImageIndex(index)}
+                    className={`relative aspect-square overflow-hidden rounded-md border bg-secondary/30 ${
+                      index === selectedImageIndex ? "border-primary ring-2 ring-primary/20" : "border-border"
+                    }`}
+                    aria-label={`Показать фото ${index + 1}`}
+                  >
+                    <Image
+                      src={image}
+                      alt={`${product.title} - фото ${index + 1}`}
+                      fill
+                      className="object-cover"
+                      sizes="72px"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           {/* Info */}
           <div className="flex flex-col gap-3">
@@ -90,7 +130,7 @@ export function ProductQuickViewModal({
                     {"Быстрая заявка"}
                   </Button>
                   <Button asChild variant="outline" className="w-full">
-                    <Link href={`/products/${product.slug}`}>{"Все характеристики"}</Link>
+                    <Link href={productHref}>{"Все характеристики"}</Link>
                   </Button>
                 </>
               ) : (
@@ -98,7 +138,11 @@ export function ProductQuickViewModal({
                   <h4 className="text-sm font-semibold text-foreground">
                     {"Быстрая заявка на"} {product.title}
                   </h4>
-                  <ContactForm />
+                  <ContactForm
+                    productId={product.id}
+                    productTitle={product.title}
+                    source="quick-view"
+                  />
                 </div>
               )}
             </div>

@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Truck, Phone } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ShieldCheck, Truck, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,16 +14,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  products,
-  formatPrice,
-  getBrandById,
-  getCategoryBySlug,
-  type Product,
-} from "@/src/data/mockData";
+import { formatPrice } from "@/src/data/mockData";
+import type { Brand, Category, Product } from "@/src/lib/catalog/types";
 import { ProductCard } from "@/src/components/ProductCard";
 import { ContactForm } from "@/src/components/ContactForm";
 import { ProductQuickViewModal } from "@/src/components/ProductQuickViewModal";
+import { company } from "@/src/lib/company";
 
 const statusConfig: Record<
   Product["status"],
@@ -49,17 +44,27 @@ const statusConfig: Record<
 };
 
 interface ProductDetailClientProps {
-  slug: string;
+  product: Product;
+  products: Product[];
+  categories: Category[];
+  brands: Brand[];
 }
 
-export function ProductDetailClient({ slug }: ProductDetailClientProps) {
+export function ProductDetailClient({
+  product,
+  products,
+  categories,
+  brands,
+}: ProductDetailClientProps) {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const galleryImages = useMemo(() => {
+    const images = product.gallery?.length ? product.gallery : [product.image];
+    return Array.from(new Set(images.filter(Boolean)));
+  }, [product.gallery, product.image]);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
-  const product = products.find((p) => p.slug === slug);
-  if (!product) notFound();
-
-  const brand = getBrandById(product.brandId);
-  const category = getCategoryBySlug(product.categorySlug);
+  const brand = brands.find((item) => item.id === product.brandId);
+  const category = categories.find((item) => item.slug === product.categorySlug);
   const status = statusConfig[product.status];
 
   const relatedProducts = useMemo(
@@ -72,6 +77,19 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
         .slice(0, 4),
     [product]
   );
+  const selectedImage = galleryImages[selectedImageIndex] || product.image;
+
+  function showPreviousImage() {
+    setSelectedImageIndex((current) =>
+      current === 0 ? galleryImages.length - 1 : current - 1
+    );
+  }
+
+  function showNextImage() {
+    setSelectedImageIndex((current) =>
+      current === galleryImages.length - 1 ? 0 : current + 1
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
@@ -112,7 +130,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
         <div className="flex flex-col gap-4">
           <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-secondary/20">
             <Image
-              src={product.image}
+              src={selectedImage}
               alt={product.title}
               fill
               className="object-cover"
@@ -132,26 +150,50 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                 </Badge>
               )}
             </div>
+            {galleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={showPreviousImage}
+                  className="absolute left-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground shadow-md transition-colors hover:bg-card"
+                  aria-label="Предыдущее фото"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={showNextImage}
+                  className="absolute right-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-foreground shadow-md transition-colors hover:bg-card"
+                  aria-label="Следующее фото"
+                >
+                  <ChevronRight className="size-5" />
+                </button>
+              </>
+            )}
           </div>
           {/* Thumbnail row (placeholder for gallery) */}
+          {galleryImages.length > 1 && (
           <div className="grid grid-cols-4 gap-2">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
+            {galleryImages.map((image, i) => (
+              <button
+                type="button"
+                onClick={() => setSelectedImageIndex(i)}
+                key={`${image}-${i}`}
                 className={`relative aspect-square overflow-hidden rounded-lg border bg-secondary/20 ${
-                  i === 1 ? "border-primary" : "border-border"
+                  i === selectedImageIndex ? "border-primary ring-2 ring-primary/20" : "border-border"
                 }`}
               >
                 <Image
-                  src={product.image}
+                  src={image}
                   alt={`${product.title} - вид ${i}`}
                   fill
-                  className="object-cover opacity-80"
+                  className="object-cover"
                   sizes="100px"
                 />
-              </div>
+              </button>
             ))}
           </div>
+          )}
         </div>
 
         {/* Product info */}
@@ -209,11 +251,15 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                 <DialogHeader>
                   <DialogTitle>{"Заказать"} {product.title}</DialogTitle>
                 </DialogHeader>
-                <ContactForm />
+                <ContactForm
+                  productId={product.id}
+                  productTitle={product.title}
+                  source="product-page"
+                />
               </DialogContent>
             </Dialog>
             <Button variant="outline" size="lg" className="flex-1 text-base" asChild>
-              <a href="tel:+77172123456">
+              <a href={company.phoneHref}>
                 <Phone className="size-4 mr-2" />
                 {"Позвонить"}
               </a>
@@ -288,12 +334,14 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
               <ProductCard
                 key={p.id}
                 product={p}
+                brands={brands}
                 onQuickView={setQuickViewProduct}
               />
             ))}
           </div>
           <ProductQuickViewModal
             product={quickViewProduct}
+            brands={brands}
             open={!!quickViewProduct}
             onOpenChange={(open) => {
               if (!open) setQuickViewProduct(null);

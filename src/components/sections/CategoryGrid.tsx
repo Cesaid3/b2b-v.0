@@ -11,8 +11,8 @@ import {
   Coffee,
   Layers,
 } from "lucide-react";
-import { categories } from "@/src/data/mockData";
 import type { LucideIcon } from "lucide-react";
+import { readCatalog } from "@/src/lib/catalog/store";
 
 const iconMap: Record<string, LucideIcon> = {
   Monitor,
@@ -27,20 +27,23 @@ const iconMap: Record<string, LucideIcon> = {
   Layers,
 };
 
-export function CategoryGrid() {
+export async function CategoryGrid() {
+  const { categories } = await readCatalog();
+  const visibleCategories = categories.filter((category) => category.isPublished !== false);
+
   return (
     <section className="py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-10 text-center">
           <h2 className="text-balance text-3xl font-bold text-foreground md:text-4xl">
-            {"Категории оборудования"}
+            Категории оборудования
           </h2>
           <p className="mt-3 text-muted-foreground text-base">
-            {"Широкий ассортимент техники для вашего бизнеса"}
+            Широкий ассортимент техники для вашего бизнеса
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {categories.map((cat) => {
+          {visibleCategories.map((cat) => {
             const Icon = iconMap[cat.icon] || Package;
             return (
               <Link
@@ -56,7 +59,7 @@ export function CategoryGrid() {
                     {cat.title}
                   </h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {cat.count} {"товаров"}
+                    {cat.count || 0} товаров
                   </p>
                 </div>
               </Link>

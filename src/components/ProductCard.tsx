@@ -6,11 +6,12 @@ import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { Product } from "@/src/data/mockData";
-import { formatPrice, getBrandById } from "@/src/data/mockData";
+import { brands as fallbackBrands, formatPrice } from "@/src/data/mockData";
+import type { Brand, Product } from "@/src/lib/catalog/types";
 
 interface ProductCardProps {
   product: Product;
+  brands?: Brand[];
   onQuickView?: (product: Product) => void;
 }
 
@@ -36,9 +37,10 @@ const statusConfig: Record<
   },
 };
 
-export function ProductCard({ product, onQuickView }: ProductCardProps) {
-  const brand = getBrandById(product.brandId);
+export function ProductCard({ product, brands = fallbackBrands, onQuickView }: ProductCardProps) {
+  const brand = brands.find((item) => item.id === product.brandId);
   const status = statusConfig[product.status];
+  const productHref = `/products/${encodeURIComponent(product.slug)}`;
 
   return (
     <Card className="group relative flex flex-col overflow-hidden border border-border bg-card transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
@@ -101,7 +103,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         {/* Actions */}
         <div className="flex gap-2 pt-1">
           <Button asChild className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90" size="sm">
-            <Link href={`/products/${product.slug}`}>{"Подробнее"}</Link>
+            <Link href={productHref}>{"Подробнее"}</Link>
           </Button>
         </div>
       </div>

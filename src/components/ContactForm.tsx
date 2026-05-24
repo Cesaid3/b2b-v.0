@@ -23,7 +23,13 @@ const businessTypes = [
   "Другое",
 ];
 
-export function ContactForm() {
+interface ContactFormProps {
+  productId?: number;
+  productTitle?: string;
+  source?: string;
+}
+
+export function ContactForm({ productId, productTitle, source = "site" }: ContactFormProps) {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
     name: "",
@@ -33,27 +39,43 @@ export function ContactForm() {
   });
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!formData.name.trim() || !formData.phone.trim()) return;
 
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
+    const response = await fetch("/api/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...formData,
+        productId,
+        productTitle,
+        source,
+      }),
+    });
+
+    if (response.ok) {
       toast({
-        title: "Заявка успешно отправлена!",
+        title: "Заявка отправлена",
         description: "Менеджер свяжется с вами в ближайшее время.",
       });
       setFormData({ name: "", phone: "", businessType: "", comment: "" });
-      setLoading(false);
-    }, 800);
+    } else {
+      toast({
+        title: "Не удалось отправить заявку",
+        description: "Проверьте данные и попробуйте еще раз.",
+      });
+    }
+
+    setLoading(false);
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="contact-name" className="text-sm font-medium text-foreground">
-          {"Имя *"}
+          Имя *
         </label>
         <Input
           id="contact-name"
@@ -65,7 +87,7 @@ export function ContactForm() {
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="contact-phone" className="text-sm font-medium text-foreground">
-          {"Телефон *"}
+          Телефон *
         </label>
         <Input
           id="contact-phone"
@@ -77,9 +99,7 @@ export function ContactForm() {
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-foreground">
-          {"Тип бизнеса"}
-        </label>
+        <label className="text-sm font-medium text-foreground">Тип бизнеса</label>
         <Select
           value={formData.businessType}
           onValueChange={(value) =>
@@ -100,7 +120,7 @@ export function ContactForm() {
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="contact-comment" className="text-sm font-medium text-foreground">
-          {"Комментарий"}
+          Комментарий
         </label>
         <Textarea
           id="contact-comment"

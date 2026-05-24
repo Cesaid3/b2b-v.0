@@ -13,7 +13,6 @@ const trustItems = [
 export function HeroSection() {
   return (
     <section className="relative overflow-hidden bg-foreground text-background">
-      {/* Background image */}
       <div className="absolute inset-0">
         <Image
           src="/images/hero-bg.jpg"
@@ -37,26 +36,29 @@ export function HeroSection() {
             {"Кухонное, холодильное, весовое, POS и упаковочное оборудование для HoReCa, ритейла и производства с доставкой по Казахстану."}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 text-base px-8">
+            <Button
+              asChild
+              size="lg"
+              className="bg-accent px-8 text-base text-accent-foreground hover:bg-accent/90"
+            >
               <Link href="/catalog">{"Перейти в каталог"}</Link>
             </Button>
             <Button
               asChild
               size="lg"
               variant="outline"
-              className="border-background/30 text-background hover:bg-background/10 text-base px-8"
+              className="border-background/40 bg-transparent px-8 text-base text-background hover:bg-background/10 hover:text-background"
             >
               <Link href="/contacts">{"Связаться с нами"}</Link>
             </Button>
           </div>
         </div>
 
-        {/* Trust bar */}
         <div className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4">
           {trustItems.map(({ icon: Icon, text }) => (
             <div
               key={text}
-              className="flex items-center gap-3 rounded-xl bg-background/5 px-4 py-3 backdrop-blur-sm border border-background/10"
+              className="flex items-center gap-3 rounded-xl border border-background/10 bg-background/5 px-4 py-3 backdrop-blur-sm"
             >
               <Icon className="size-5 shrink-0 text-accent" />
               <span className="text-sm font-medium opacity-90">{text}</span>

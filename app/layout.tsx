@@ -7,7 +7,7 @@ import './globals.css'
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: 'EquipTrade KZ — Профессиональное оборудование для бизнеса',
+  title: 'Chef line KZ — Профессиональное оборудование для бизнеса',
   description: 'Каталог профессионального оборудования для HoReCa, ритейла и производства. Кухонное, холодильное, весовое, POS, упаковочное оборудование с доставкой по Казахстану.',
   generator: 'v0.app',
   icons: {
